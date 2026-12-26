@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.tmplayer">
 
     <!-- Android TV Leanback optional so sideloading works on every TV box / stick -->
     <uses-feature

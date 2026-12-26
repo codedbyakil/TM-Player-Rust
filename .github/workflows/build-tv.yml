@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n1)"
-          PLATFORM_JAR="$(ls -d "$ANDROID_HOME/platforms/android-"* | sort -V | tail -n1)/android.jar"
+          PLATFORM_JAR="$ANDROID_HOME/platforms/$(ls "$ANDROID_HOME/platforms" | grep -E '^android-[0-9]+$' | sort -V | tail -n1)/android.jar"
           echo "Using BUILD_TOOLS=$BUILD_TOOLS PLATFORM_JAR=$PLATFORM_JAR"
 
           OUT_DIR="/tmp/apk_build"
