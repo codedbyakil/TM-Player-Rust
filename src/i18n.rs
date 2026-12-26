@@ -61,7 +61,7 @@ pub fn resolve_tag(saved: &str, system_tags: &[String]) -> &'static str {
 }
 
 pub fn match_system_tag(system_tag: &str) -> Option<&'static str> {
-    let norm = system_tag.trim().replace('_', '-');
+    let norm = system_tag.trim().replace('_', "-");
     let mut parts = norm.split('-').filter(|p| !p.is_empty());
     let first = parts.next()?.to_ascii_lowercase();
     let lang = match first.as_str() {

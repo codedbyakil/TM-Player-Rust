@@ -18,7 +18,7 @@ use crate::media::PlaybackEngine;
 use crate::renderer::{draw_rounded_border, draw_rounded_rect, draw_text};
 use crate::tdlib::{AuthState, ChatSummary, VideoMessage};
 use crate::text::GlyphAtlas;
-use crate::theme::{corner, focus, space, tv, Color, ColorScheme, Viewport};
+use crate::theme::{focus, space, tv, Color, ColorScheme, Viewport};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

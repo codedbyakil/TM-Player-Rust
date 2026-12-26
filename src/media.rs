@@ -312,7 +312,7 @@ unsafe extern "C" fn ds_read_at(
 }
 
 #[cfg(target_os = "android")]
-unsafe extern "C" fn ds_get_size(userdata: *mut core::ffi::c_void) -> ndk_sys::off64_t {
+unsafe extern "C" fn ds_get_size(userdata: *mut core::ffi::c_void) -> isize {
     if userdata.is_null() {
         return -1;
     }
@@ -320,7 +320,7 @@ unsafe extern "C" fn ds_get_size(userdata: *mut core::ffi::c_void) -> ndk_sys::o
     let Ok(win) = ctx.window.lock() else {
         return -1;
     };
-    win.effective_size() as ndk_sys::off64_t
+    win.effective_size().min(isize::MAX as u64) as isize
 }
 
 #[cfg(target_os = "android")]

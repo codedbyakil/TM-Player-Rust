@@ -162,16 +162,21 @@ impl InputTracker {
 }
 
 fn keycode_to_char(code: Keycode) -> Option<char> {
-    let n = i32::from(code);
-    // KEYCODE_A = 29 .. KEYCODE_Z = 54
-    if (29..=54).contains(&n) {
-        return Some((b'a' + (n - 29) as u8) as char);
-    }
-    // KEYCODE_0 = 7 .. KEYCODE_9 = 16
-    if (7..=16).contains(&n) {
-        return Some((b'0' + (n - 7) as u8) as char);
-    }
     match code {
+        Keycode::A => Some('a'), Keycode::B => Some('b'), Keycode::C => Some('c'),
+        Keycode::D => Some('d'), Keycode::E => Some('e'), Keycode::F => Some('f'),
+        Keycode::G => Some('g'), Keycode::H => Some('h'), Keycode::I => Some('i'),
+        Keycode::J => Some('j'), Keycode::K => Some('k'), Keycode::L => Some('l'),
+        Keycode::M => Some('m'), Keycode::N => Some('n'), Keycode::O => Some('o'),
+        Keycode::P => Some('p'), Keycode::Q => Some('q'), Keycode::R => Some('r'),
+        Keycode::S => Some('s'), Keycode::T => Some('t'), Keycode::U => Some('u'),
+        Keycode::V => Some('v'), Keycode::W => Some('w'), Keycode::X => Some('x'),
+        Keycode::Y => Some('y'), Keycode::Z => Some('z'),
+        Keycode::Keycode0 => Some('0'), Keycode::Keycode1 => Some('1'),
+        Keycode::Keycode2 => Some('2'), Keycode::Keycode3 => Some('3'),
+        Keycode::Keycode4 => Some('4'), Keycode::Keycode5 => Some('5'),
+        Keycode::Keycode6 => Some('6'), Keycode::Keycode7 => Some('7'),
+        Keycode::Keycode8 => Some('8'), Keycode::Keycode9 => Some('9'),
         Keycode::Space => Some(' '),
         _ => None,
     }

@@ -27,9 +27,8 @@ android-activity = { version = "0.6", features = ["native-activity"] }
 ndk = { version = "0.9", features = ["media", "audio"] }
 ndk-sys = "0.6"
 
-# OpenGL ES 2.0 bindings + EGL loading
+# OpenGL ES 2.0 bindings
 glow = "0.14"
-libloading = "0.8"
 
 # Pure-Rust font rasterization (zero FreeType C dependency)
 fontdue = "0.9"
