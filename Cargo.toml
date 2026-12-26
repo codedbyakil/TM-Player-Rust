@@ -1,0 +1,60 @@
+[package]
+name = "tmplayer_tv"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Zero-Java Pure Rust + OpenGL ES 2.0 NativeActivity Android TV rebuild of TMPlayer"
+
+[lib]
+name = "tmplayer_tv"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+overflow-checks = false
+
+[profile.dev]
+opt-level = 1
+panic = "abort"
+
+[dependencies]
+# Zero-Java NativeActivity lifecycle and direct D-pad KeyEvent handling
+android-activity = { version = "0.6", features = ["native-activity"] }
+ndk = { version = "0.9", features = ["media", "audio"] }
+ndk-sys = "0.6"
+
+# OpenGL ES 2.0 bindings + EGL loading
+glow = "0.14"
+libloading = "0.8"
+
+# Pure-Rust font rasterization (zero FreeType C dependency)
+fontdue = "0.9"
+
+# Lightweight QR matrix generation for Telegram QR login
+qrcode = { version = "0.14", default-features = false }
+
+# Lightweight image decoding/downscaling on background worker thread
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+
+# Serialization for TDLib JSON FFI, i18n catalogs, and local persistence
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Lightweight optional metadata/subtitle HTTP+TLS client (TMDB, TVmaze, AniList, OpenSubtitles)
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }
+
+# Lock-free / minimal sync primitives for TDLib, streaming, and image worker threads
+crossbeam-channel = "0.5"
+log = "0.4"
+android_logger = "0.14"
+
+[build-dependencies]
+# No native build deps required; build.rs reads local.properties / env vars using pure std.
+
+[package.metadata.cargo-ndk]
+targets = ["armeabi-v7a", "arm64-v8a"]
+platform = 23

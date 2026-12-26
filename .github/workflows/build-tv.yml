@@ -1,0 +1,127 @@
+name: Build TMPlayer TV (Pure Rust + OpenGL ES 2.0)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-android-tv:
+    runs-on: ubuntu-latest
+    env:
+      TG_API_ID: ${{ secrets.TG_API_ID }}
+      TG_API_HASH: ${{ secrets.TG_API_HASH }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      OPENSUBTITLES_API_KEY: ${{ secrets.OPENSUBTITLES_API_KEY }}
+      OMDB_PROXY_URL: https://web.tmplayer.org/tmdb/omdb
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain and Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-linux-androideabi,aarch64-linux-android
+
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Fetch prebuilt C-API libtdjson.so (v1.8.65)
+        run: |
+          set -euo pipefail
+          curl -sSL "https://github.com/up9cloud/android-libtdjson/releases/download/v1.8.65/jniLibs.tar.gz" -o /tmp/tdjson.tar.gz
+          tar -xzf /tmp/tdjson.tar.gz -C /tmp
+          mkdir -p app/src/main/jniLibs/armeabi-v7a app/src/main/jniLibs/arm64-v8a
+          cp /tmp/jniLibs/armeabi-v7a/libtdjson.so app/src/main/jniLibs/armeabi-v7a/libtdjson.so
+          cp /tmp/jniLibs/arm64-v8a/libtdjson.so app/src/main/jniLibs/arm64-v8a/libtdjson.so
+          ls -lh app/src/main/jniLibs/*/libtdjson.so
+
+      - name: Compile libtmplayer_tv.so (armeabi-v7a & arm64-v8a)
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_HOME/ndk/$(ls "$ANDROID_HOME/ndk" | sort -V | tail -n1)}"
+          echo "Using ANDROID_NDK_HOME=$ANDROID_NDK_HOME"
+          cargo ndk -t armeabi-v7a -t arm64-v8a -p 28 -o app/src/main/jniLibs build --release
+          ls -lh app/src/main/jniLibs/*/libtmplayer_tv.so
+
+      - name: Package zero-Java NativeActivity APK (aapt2 + zipalign + apksigner)
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n1)"
+          PLATFORM_JAR="$(ls -d "$ANDROID_HOME/platforms/android-"* | sort -V | tail -n1)/android.jar"
+          echo "Using BUILD_TOOLS=$BUILD_TOOLS PLATFORM_JAR=$PLATFORM_JAR"
+
+          OUT_DIR="/tmp/apk_build"
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR/res_compiled" "$OUT_DIR/stage"
+
+          "$BUILD_TOOLS/aapt2" compile --dir app/src/main/res -o "$OUT_DIR/res_compiled.zip"
+          "$BUILD_TOOLS/aapt2" link \
+            -I "$PLATFORM_JAR" \
+            --manifest app/src/main/AndroidManifest.xml \
+            --min-sdk-version 23 \
+            --target-sdk-version 36 \
+            --version-code 1291299 \
+            --version-name "1.29.12-rust" \
+            -A app/src/main/assets \
+            -o "$OUT_DIR/unaligned.apk" \
+            "$OUT_DIR/res_compiled.zip"
+
+          mkdir -p "$OUT_DIR/stage/lib/armeabi-v7a" "$OUT_DIR/stage/lib/arm64-v8a"
+          cp app/src/main/jniLibs/armeabi-v7a/*.so "$OUT_DIR/stage/lib/armeabi-v7a/"
+          cp app/src/main/jniLibs/arm64-v8a/*.so "$OUT_DIR/stage/lib/arm64-v8a/"
+
+          (cd "$OUT_DIR/stage" && zip -r -9 "$OUT_DIR/unaligned.apk" lib/)
+
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$OUT_DIR/unaligned.apk" "$OUT_DIR/aligned.apk"
+
+          # Generate ephemeral debug signing key inside runner only (never committed).
+          keytool -genkeypair -v \
+            -keystore "$OUT_DIR/debug.keystore" \
+            -storepass android -keypass android \
+            -alias tmplayer_debug -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=TMPlayerTV,O=TMPlayer,C=US"
+
+          mkdir -p dist
+          # Universal APK (both ABIs)
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$OUT_DIR/debug.keystore" --ks-pass pass:android --key-pass pass:android \
+            --out dist/tmplayer-tv-universal.apk \
+            "$OUT_DIR/aligned.apk"
+
+          # Also build compact armeabi-v7a-only APK for 512MB RAM / 8GB storage TV boxes
+          "$BUILD_TOOLS/aapt2" link \
+            -I "$PLATFORM_JAR" \
+            --manifest app/src/main/AndroidManifest.xml \
+            --min-sdk-version 23 \
+            --target-sdk-version 36 \
+            --version-code 1291299 \
+            --version-name "1.29.12-rust" \
+            -A app/src/main/assets \
+            -o "$OUT_DIR/unaligned-v7a.apk" \
+            "$OUT_DIR/res_compiled.zip"
+          rm -rf "$OUT_DIR/stage-v7a" && mkdir -p "$OUT_DIR/stage-v7a/lib/armeabi-v7a"
+          cp app/src/main/jniLibs/armeabi-v7a/*.so "$OUT_DIR/stage-v7a/lib/armeabi-v7a/"
+          (cd "$OUT_DIR/stage-v7a" && zip -r -9 "$OUT_DIR/unaligned-v7a.apk" lib/)
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$OUT_DIR/unaligned-v7a.apk" "$OUT_DIR/aligned-v7a.apk"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$OUT_DIR/debug.keystore" --ks-pass pass:android --key-pass pass:android \
+            --out dist/tmplayer-tv-armeabi-v7a.apk \
+            "$OUT_DIR/aligned-v7a.apk"
+
+          # Verify zero classes.dex inside APK!
+          echo "=== Verifying zero DEX/Java/Kotlin bytecode ==="
+          ! unzip -l dist/tmplayer-tv-armeabi-v7a.apk | grep -q "classes.*\.dex"
+          echo "OK: zero DEX files!"
+          ls -lh dist/
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tmplayer-tv-apks
+          path: dist/*.apk
+          retention-days: 14

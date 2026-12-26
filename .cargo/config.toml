@@ -1,0 +1,14 @@
+# Cargo configuration for Android TV targets (armeabi-v7a and arm64-v8a).
+# cargo-ndk sets CC/AR/linker automatically using ANDROID_NDK_HOME.
+
+[build]
+# Default targets when invoking cargo ndk without explicit -t flags.
+target = ["aarch64-linux-android", "armv7-linux-androideabi"]
+
+[target.aarch64-linux-android]
+# Enforce 16 KB ELF page alignment for Android 15+/16+ devices.
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
+
+[target.armv7-linux-androideabi]
+# Compact ARMv7 NEON-friendly code for 32-bit 512 MB TV boxes.
+rustflags = ["-C", "target-feature=+v7,+neon"]

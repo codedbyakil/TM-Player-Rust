@@ -1,0 +1,10 @@
+# Copy to local.properties and fill in your credentials from https://my.telegram.org
+# Never commit local.properties to version control.
+sdk.dir=C:\\Users\\YourUser\\AppData\\Local\\Android\\Sdk
+TG_API_ID=0
+TG_API_HASH=
+
+# Optional metadata and online subtitle keys:
+TMDB_API_KEY=
+OPENSUBTITLES_API_KEY=
+OMDB_PROXY_URL=https://web.tmplayer.org/tmdb/omdb
